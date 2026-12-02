@@ -1,0 +1,23 @@
+# Initial geometry uses the baseline URDF track mount and round-end collision.
+front_axle_x_m: 0.065
+rear_axle_x_m: -0.065
+left_track_offset_m: 0.0675
+right_track_offset_m: -0.0675
+axle_height_m: 0.025
+contact_radius_m: 0.025
+contact_width_m: 0.025
+
+# Each 0.15 kg baseline side allocates one quarter of its mass to each axle.
+roller_mass_kg: 0.0375
+
+# Provisional reflected drive inertia at each driven shaft. At the existing
+# 1 ms physics step, h times the steepest paired torque-speed slope is about
+# 4.26e-5 kg m². This addition keeps the modeled rotating inertia above that
+# numerical bound. The motor sheet does not specify measured inertia.
+front_reflected_inertia_kg_m2: 0.000043
+
+# Provisional contact and bearing losses for the Gazebo fixture. The lateral
+# direction lies along the roller axis, allowing skid turns on the level plane.
+longitudinal_friction: 0.8
+lateral_friction: 0.25
+rolling_damping_nm_s_per_rad: 0.002

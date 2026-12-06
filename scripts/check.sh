@@ -4,7 +4,7 @@ set -euo pipefail
 usage() {
     printf 'Usage: %s [--fast|--full]\n' "$0"
     printf '  --fast (default): conversion, build, installed-model tests\n'
-    printf '  --full: fast checks plus headless Gazebo/ROS smoke test\n'
+    printf '  --full: fast checks plus Gazebo/ROS simulation tests\n'
 }
 if (( $# > 1 )); then
     usage >&2
@@ -70,6 +70,24 @@ if "gazebo" not in labels.get("LABELS", []):
     sys.exit("Head physical test must have the gazebo label")
 '
 
+printf '\n==> Verify track drive test registration\n'
+ctest --test-dir build/robot_drive --show-only=json-v1 | python3 -c '
+import json, sys
+
+tests = {test["name"]: test for test in json.load(sys.stdin)["tests"]}
+fast = {"test_drive_core", "test_drive_ros", "test_drive_model"}
+simulation = {"test_drive_gazebo", "test_drive_launch"}
+missing = (fast | simulation) - tests.keys()
+if missing:
+    sys.exit("Missing track drive test registration: " + ", ".join(sorted(missing)))
+for name in sorted(fast | simulation):
+    properties = {item["name"]: item["value"] for item in tests[name]["properties"]}
+    is_simulation = "gazebo" in properties.get("LABELS", [])
+    if is_simulation != (name in simulation):
+        expected = "must have" if name in simulation else "must not have"
+        sys.exit(f"Track drive test {name} {expected} the gazebo label")
+'
+
 printf '\n==> Clear previous generated test results\n'
 colcon test-result --test-result-base "$repo_root/build" --delete-yes
 
@@ -78,6 +96,8 @@ if [[ "$mode" == --fast ]]; then
     ctest_args+=(-LE gazebo)
     printf '\n==> Run fast registered tests (Gazebo excluded)\n'
 else
+    # Avoid competing simulators during the timing-sensitive physics checks.
+    export COLCON_DEFAULT_EXECUTOR="${COLCON_DEFAULT_EXECUTOR:-sequential}"
     printf '\n==> Run all registered tests, including Gazebo\n'
 fi
 # Let pytest finish simulator cleanup before colcon/CTest exit on interruption.
@@ -119,5 +139,5 @@ fi
 
 printf '\nAll %s project checks passed.\n' "${mode#--}"
 if [[ "$mode" == --fast ]]; then
-    printf 'Simulation was not run; use --full for the Gazebo/ROS smoke test.\n'
+    printf 'Use --full to include the Gazebo/ROS simulation tests.\n'
 fi

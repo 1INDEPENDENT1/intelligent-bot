@@ -1,0 +1,3 @@
+# These entry points must be directly executable in the Linux workspace.
+/scripts/*.sh text eol=lf
+/src/robot_head/scripts/head_pitch_node text eol=lf

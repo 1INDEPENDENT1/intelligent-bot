@@ -44,7 +44,10 @@ constraints and automated Gazebo acceptance with three-second in-band holds.
 See [head control](src/robot_head/README.md) for launch and command instructions.
 The original description launch remains a passive baseline.
 
-The tracks do not move yet. Camera/sensor integration, autonomous behavior and
+The `robot_drive` package adds simulated track drive. Each side uses a front driven
+sprocket and a passive rear roller to approximate track-ground contact. The drive
+launch uses the passive head model. The `robot_head` launch remains available for
+actuated head testing. Camera and sensor integration, autonomous behavior, and
 physical hardware integration remain future work.
 
 ## Current packages
@@ -55,7 +58,9 @@ robot_ws/
 └── src/
     ├── robot_description/
     │   └── README.md
-    └── robot_head/
+    ├── robot_head/
+    │   └── README.md
+    └── robot_drive/
         └── README.md
 ```
 
@@ -63,6 +68,7 @@ robot_ws/
 | --- | --- | --- |
 | `robot_description` | Robot geometry, meshes, link/joint definitions, and the current Gazebo world, launch, and ROS bridge configuration. | [Package README](src/robot_description/README.md) |
 | `robot_head` | Body-relative head pitch policy, measured feedback and native actuator composition. | [Head README](src/robot_head/README.md) |
+| `robot_drive` | Continuous track commands, motor profiles, measured simulation state and motion tests. | [Drive README](src/robot_drive/README.md) |
 
 `robot_head` depends on `robot_description` for the authoritative model and its
 baseline simulation launch. The description integrates
@@ -102,20 +108,34 @@ simulation instance at a time and stop it with Ctrl+C. See the
 [package validation commands](src/robot_description/README.md#validation-commands)
 for model conversion, ROS topic, and TF checks.
 
-## Automated baseline checks
+## Simulated track drive
 
-Run `./scripts/check.sh` for fast conversion, build, installed-resource, and model
-contract checks. Run `./scripts/check.sh --full` to also launch one isolated,
-headless Gazebo simulation and observe spawning, clock, head joint state, and TF.
-Both commands work when called by absolute path from another directory and return
-nonzero on failure. Full checks use a 60-second observation deadline and clean up
-their own simulation processes. No physical hardware is involved.
+Build the whole workspace with `colcon build --symlink-install` and source
+`install/setup.bash`. If `rosidl_default_generators` is missing, install the
+Jazzy dependency `ros-jazzy-rosidl-default-generators` or use the workspace
+`rosdep` command above.
 
-Fast pytest cases cover the installed model, child-process RMW selection and the
-Cyclone dependency. One Gazebo pytest case checks real runtime integration. Colcon's
-summary also counts CTest wrapper results; it is not a count of distinct robot
-behaviors. See the [baseline specification](specs/001-robot-description-baseline/spec.md)
-and [package coverage](src/robot_description/README.md#validation-commands).
+```bash
+ros2 launch robot_drive drive.launch.py gui:=false motor_voltage_v:=6 command_timeout_s:=0.25
+```
+
+Choose `motor_voltage_v:=3` or `motor_voltage_v:=6` and an explicit timeout in
+simulation seconds. The robot keeps moving while the publisher renews its
+command. STOP or command expiry removes drive torque. Set `gui:=true` to see the same simulation in Gazebo.
+Commands, motor data and limitations are documented in the
+[drive package](src/robot_drive/README.md).
+
+## Automated checks
+
+Run `./scripts/check.sh` for conversion, build, installation, model, and
+controller checks. Run `./scripts/check.sh --full` to include the Gazebo tests
+for the baseline model, head control, track drive and its motor bench. The track
+drive fast suite covers command policy, the ROS adapter, and model generation.
+Both commands work when called by absolute path from another directory, return
+nonzero on failure, and use no physical hardware. Colcon's summary includes
+CTest wrapper results and individual test cases. See the
+[baseline specification](specs/001-robot-description-baseline/spec.md) and
+[package coverage](src/robot_description/README.md#validation-commands).
 
 ## ROS middleware selection
 

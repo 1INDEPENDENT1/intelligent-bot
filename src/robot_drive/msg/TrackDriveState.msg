@@ -1,0 +1,33 @@
+uint8 STARTUP=0
+uint8 ACTIVE=1
+uint8 EXPLICIT_STOP=2
+uint8 ZERO_DRIVE=3
+uint8 EXPIRED=4
+uint8 RESET=5
+
+uint8 NONE=0
+uint8 INVALID_DIRECTION=1
+uint8 INVALID_MAGNITUDE=2
+uint8 DEADLINE_OUT_OF_RANGE=3
+
+std_msgs/Header header
+uint64 step
+uint64 epoch
+uint8 direction
+uint8 state_reason
+uint8 last_rejection
+uint64 accepted_count
+uint64 rejected_count
+bool deadline_active
+builtin_interfaces/Time accepted_at
+builtin_interfaces/Time expires_at
+float64[2] requested_drive
+bool front_feedback_ready
+bool[2] front_speed_valid
+bool[2] rear_speed_valid
+bool chassis_state_valid
+float64[4] motor_speed_rad_s
+float64[4] motor_torque_nm
+float64[2] rear_speed_rad_s
+geometry_msgs/Pose chassis_pose
+geometry_msgs/Twist chassis_twist

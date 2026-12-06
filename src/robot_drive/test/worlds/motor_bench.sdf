@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <world name="motor_bench">
+    <gravity>0 0 0</gravity>
+    <physics name="shaft" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <model name="shaft_fixture">
+      <link name="rotor">
+        <inertial>
+          <mass>1</mass>
+          <inertia>
+            <ixx>0.001</ixx>
+            <iyy>0.001</iyy>
+            <izz>0.001</izz>
+          </inertia>
+        </inertial>
+      </link>
+      <joint name="shaft" type="revolute">
+        <parent>world</parent>
+        <child>rotor</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit><lower>-inf</lower><upper>inf</upper></limit>
+          <dynamics><damping>0</damping><friction>0</friction></dynamics>
+        </axis>
+      </joint>
+    </model>
+  </world>
+</sdf>

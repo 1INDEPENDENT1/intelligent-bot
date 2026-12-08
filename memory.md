@@ -446,3 +446,38 @@ before relying on them.
 - Event: the user authorized commits and push. Published design commit 61b35d8 and implementation commit 4a19ed5 to origin/002-moving-tracks and set it as the local upstream. A remote ref check matched the published implementation commit.
 - Evidence: the pre-commit ./scripts/check.sh gate passed 120 reported results with zero errors, failures, or skips. The existing final full run passed 166 results and remains retained in log/track_drive_validation/release-2026-12-02/. Staged diff checks passed.
 - Scope: AGENTS.md remained a separate local edit. This commit records the verified feature publication. No merge or pull request was made.
+
+### 2026-12-07 — Specification: simulated head camera
+- Event: created and selected [003-head-camera](specs/003-head-camera/spec.md) after the user requested the stationary-marker test method. Scoped qualification to the existing actuated-head simulation with the base stationary.
+- Evidence: checked the active feature path, five acceptance scenarios, four requirements, three success criteria, both local document links and 16 completed specification checklist items. No extension hooks configured.
+- Next: plan the optics, mount, time association and pixel uncertainty before implementing. No runtime, Gazebo or hardware tests were run for this specification.
+
+### 2026-12-07 — Planning: head camera geometry and acceptance
+- Event: created the [head-camera plan](specs/003-head-camera/plan.md), research, data model, ROS contract and validation guide. Chose a 46 mm forward mount, a 640 × 480 simulation camera, a surveyed 80 mm marker and exact capture-step head pose association so both image coordinates can be checked independently.
+- Evidence: inspected model/launch sources and installed Gazebo/bridge versions. Analytical nominal marker center rows are 240 and approximately 396 at level and +15°. Checked five planning artifacts, 11 local links and coverage of five ACs, four FRs and three SCs. Spec Kit prerequisites passed and no hooks were configured.
+- Next: generate tasks and implement on the active feature path. The current Git branch is 002-moving-tracks. Renderer sampling, ROS streams and pixel bounds still need runtime qualification. No project gate, camera simulation or hardware run was performed for planning.
+
+### 2026-12-07 — Planning correction: camera bridge direction
+- Clarified the contradictory wording in specs/003-head-camera/contracts/ros-camera.md. Image and CameraInfo each flow one way from Gazebo to ROS, consistent with the existing interface table. The planning rerun resolved the existing feature and verified five design documents, local references and all 12 specification identifiers. Runtime verification remains pending.
+
+### 2026-12-07 — Task generation: head camera implementation and qualification
+- Created [camera tasks](specs/003-head-camera/tasks.md) with 28 unchecked steps. The first milestone verifies the level image and calibrated marker position. The second verifies aiming, neutral return and an independently runnable out-of-view case.
+- Spec Kit found the new tasks file. Checked IDs, checkbox format, story labels, paths, local links and coverage of all five acceptance scenarios, four requirements and three success criteria. No hooks configured. Camera implementation, project checks, rendered qualification and independent feature review remain pending.
+
+### 2026-12-07 — Implementation progress: head-camera rendered behavior
+- Added robot_camera with the calibrated native sensor, optical TF, Gazebo-to-ROS streams and isolated camera fixtures. Focused Gazebo qualification passed five cases. In one run the marker center rows were 240.0, 381.5 and 253.0 at the three measured poses, all within their independently projected bounds. Both ordinary GUI and headless launches delivered RGB/calibration pairs and responded to a head command.
+- Evidence: specs/003-head-camera/verification.md, log/head_camera_validation/calibration-render.log and camera-focused.xml. Explicit SDF projection parameters fixed native float-derived P drift without widening the test bounds. Direct bridge invocation avoids the locally unavailable ros2 run verb. The world-path regression fixed selection of paths containing spaces and quotes while preserving installed symlink paths.
+- The latest fast gate passed 153 reported results. One full run was cancelled for the world-path fix, and an overlapping fast attempt inherited its failing results. A fresh sequential full run and independent review are in progress. Hardware and combined driving are outside this feature.
+
+### 2026-12-07 — Review remediation: camera capture epoch and hold cadence
+- The independent reviewer confirmed the prior rendered images and native hold traces. Review found that the test could skip a simulation rewind between phases and pair a frame from the previous epoch with a new pose. The observer now keeps its native trace cursor across phases, clears queued observations on rewind and fails the affected run. Holds also require consecutive native iterations at the existing fixture's 1 ms cadence.
+- Evidence: src/robot_camera/test/camera_observer.py, test_camera_interfaces.py and specs/003-head-camera/data-model.md. The new rewind cases failed before the fix and all 15 interface cases passed afterward. The final project gates and reviewer disposition are pending.
+
+### 2026-12-07 — Completion: simulated head camera qualified
+- Closed all 28 tasks for 003-head-camera. Installed launch publishes calibrated RGB8 images and the fixed optical frame on the actuated head. The final stationary marker run measured a 141.5 px downward shift on head-up, a neutral return within its pose-dependent interval, and zero marker pixels in a fresh out-of-view image.
+- Evidence: specs/003-head-camera/verification.md, log/head_camera_validation/implementation/{fast,full}.log and full xUnit. Both gates returned zero (155 and 207 reported results with zero errors, failures or skips). All 37 independent camera cases passed, including five rendered tests. The reviewer accepted the rewind and cadence remediation with no open findings. Installed GUI/headless streams and the quickstart CLI probe passed.
+- Limitations: simulation only. GUI pixels were measured via ROS; no visual inspection of the Gazebo window. No physical camera or simultaneous drive qualification. Changes are local on 002-moving-tracks.
+
+### 2026-12-08 — Commit: head camera on its task branch
+- The user requested a separate branch named for the task. Created 003-head-camera from the verified Moving Tracks base c20c7a8 for the camera implementation, specification, tests and documentation. Preserved the pre-existing local AGENTS.md edit separately.
+- The pre-commit fast and full gates returned zero with 155 and 207 reported results and zero errors, failures or skips. Evidence is under log/head_camera_validation/precommit-2026-12-08/. The commit is local.

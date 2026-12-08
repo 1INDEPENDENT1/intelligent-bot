@@ -34,7 +34,9 @@ def _setup(context):
     return [
         RegisterEventHandler(OnShutdown(on_shutdown=[OpaqueFunction(function=cleanup)])),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(description / "launch/gazebo.launch.py")),
-            launch_arguments={"model_file": str(model), "gui": LaunchConfiguration("gui")}.items()),
+            launch_arguments={"model_file": str(model), "gui": LaunchConfiguration("gui"),
+                              "world_file": LaunchConfiguration("world_file"),
+                              "headless_rendering": LaunchConfiguration("headless_rendering")}.items()),
         Node(package="robot_head", executable="head_pitch_node", output="screen",
              parameters=[{"model_file": str(model), "use_sim_time": True,
                           "reference_speed_scale": config["reference_speed_scale"]}]),
@@ -47,6 +49,9 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("model_file", default_value="",
             description="Optional preconfigured URDF; empty generates the native head actuator"),
+        DeclareLaunchArgument("world_file", default_value=str(
+            Path(get_package_share_directory("robot_description")) / "worlds/minimal.sdf")),
+        DeclareLaunchArgument("headless_rendering", default_value="false", choices=["true", "false"]),
         DeclareLaunchArgument("gui", default_value="true", choices=["true", "false"]),
         OpaqueFunction(function=_setup),
     ])

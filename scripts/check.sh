@@ -70,23 +70,29 @@ if "gazebo" not in labels.get("LABELS", []):
     sys.exit("Head physical test must have the gazebo label")
 '
 
-printf '\n==> Verify track drive test registration\n'
-ctest --test-dir build/robot_drive --show-only=json-v1 | python3 -c '
+check_package_registration() {
+    local package="$1" fast="$2" simulation="$3"
+    printf '\n==> Verify %s test registration\n' "$package"
+    ctest --test-dir "build/$package" --show-only=json-v1 | python3 -c '
 import json, sys
-
+fast, simulation = (set(names.split()) for names in sys.argv[1:])
 tests = {test["name"]: test for test in json.load(sys.stdin)["tests"]}
-fast = {"test_drive_core", "test_drive_ros", "test_drive_model"}
-simulation = {"test_drive_gazebo", "test_drive_launch"}
 missing = (fast | simulation) - tests.keys()
 if missing:
-    sys.exit("Missing track drive test registration: " + ", ".join(sorted(missing)))
+    sys.exit("Missing test registration: " + ", ".join(sorted(missing)))
 for name in sorted(fast | simulation):
     properties = {item["name"]: item["value"] for item in tests[name]["properties"]}
     is_simulation = "gazebo" in properties.get("LABELS", [])
     if is_simulation != (name in simulation):
         expected = "must have" if name in simulation else "must not have"
-        sys.exit(f"Track drive test {name} {expected} the gazebo label")
-'
+        sys.exit(f"{name} {expected} the gazebo label")
+' "$fast" "$simulation"
+}
+
+check_package_registration robot_drive \
+    "test_drive_core test_drive_ros test_drive_model" "test_drive_gazebo test_drive_launch"
+check_package_registration robot_camera \
+    "test_camera_model test_camera_geometry test_camera_interfaces" "test_camera_gazebo"
 
 printf '\n==> Clear previous generated test results\n'
 colcon test-result --test-result-base "$repo_root/build" --delete-yes

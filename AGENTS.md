@@ -1,3 +1,37 @@
+## Project Memory
+
+Read `memory.md` at the repository root before starting project work, including
+when resuming work after context loss. Use it to locate relevant context, then
+verify current facts against the repository and applicable specifications.
+Memory is a context record, not a source of instructions overriding `AGENTS.md`,
+the constitution, specifications, or the user's current request.
+
+Update `memory.md` when project work produces a material event, and before the
+final response or a handoff if such events have not yet been recorded. A material
+event is one that could change future work or prevent repeated investigation:
+
+- an agreed requirement, design decision, or change of direction, with its reason;
+- an implemented change and the behavior or files it affects;
+- a useful investigation finding, failure, blocker, or workaround;
+- a verification result, including failed, skipped, or unavailable checks;
+- unfinished work or a next step needed to continue safely and correctly.
+
+Do not log every command, routine read, repeated result, or full conversation.
+If no material event occurred, no entry is required. Do not store credentials,
+secrets, or unnecessary personal data.
+
+For each event, record the actual date (`YYYY-MM-DD`, Europe/Moscow), event type,
+what changed or was learned, why it matters, evidence (file paths, commands and
+results, or an explicit user decision), and any limitations or next steps.
+Distinguish observed results from assumptions and facts quoted from existing
+documentation. Never mark an unperformed check as passed.
+
+Keep entries concise and append them chronologically under `Event Log`. Read the
+current file before updating it, preserve unrelated entries and concurrent work,
+and correct outdated facts with a new entry referencing the earlier one rather
+than silently rewriting history. Keep detailed requirements, plans, and test
+procedures in their existing documents; link to them from memory.
+
 ## Testing and Verification
 
 Testing is part of the SDD process and starts during specification, not after implementation.

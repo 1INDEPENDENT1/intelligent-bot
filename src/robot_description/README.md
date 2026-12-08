@@ -80,11 +80,13 @@ or world/map/odom-to-base TF. External nodes may expose their standard ROS
 management interfaces. Gazebo's entity-creation service is used by `create`;
 this package defines no service schema or service server.
 
-The only declared launch argument is `gui`, default `true`, accepting `true` or
-`false`. It selects `-r` or `-r -s` Gazebo arguments. Dimensions, masses, joint
-limits, spawn pose, world, and entity name are currently file-defined values,
-not exposed tuning parameters. `bridge.yaml` is the bridge mapping list, not a
-general ROS parameter YAML file. No controller parameters exist.
+The `gui` argument defaults to `true`. Setting it to `false` starts the
+Gazebo server without a window. The optional `model_file` and `world_file`
+arguments default to the installed robot URDF and minimal world. The spawner
+expects the world name `minimal`. `headless_rendering` defaults to `false`.
+The camera launch enables it for server-side rendering. Dimensions, masses,
+joint limits, spawn pose and entity name come from the model and launch files.
+The bridge mapping is in `bridge.yaml`.
 
 ### Dependencies
 

@@ -1,0 +1,8 @@
+forward_offset_m: 0.046
+width: 640
+height: 480
+horizontal_fov_rad: 1.0471975511965976
+focal_length_px: 554.2562584220408
+update_rate_hz: 10
+near_clip_m: 0.01
+far_clip_m: 5.0

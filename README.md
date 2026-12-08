@@ -47,8 +47,9 @@ The original description launch remains a passive baseline.
 The `robot_drive` package adds simulated track drive. Each side uses a front driven
 sprocket and a passive rear roller to approximate track-ground contact. The drive
 launch uses the passive head model. The `robot_head` launch remains available for
-actuated head testing. Camera and sensor integration, autonomous behavior, and
-physical hardware integration remain future work.
+actuated head testing. The `robot_camera` launch adds a forward-facing color
+camera to the actuated head on a stationary robot. Use it to view the scene and aim the camera in Gazebo.
+Autonomous behavior and physical hardware integration remain future work.
 
 ## Current packages
 
@@ -60,7 +61,9 @@ robot_ws/
     │   └── README.md
     ├── robot_head/
     │   └── README.md
-    └── robot_drive/
+    ├── robot_drive/
+    │   └── README.md
+    └── robot_camera/
         └── README.md
 ```
 
@@ -69,6 +72,7 @@ robot_ws/
 | `robot_description` | Robot geometry, meshes, link/joint definitions, and the current Gazebo world, launch, and ROS bridge configuration. | [Package README](src/robot_description/README.md) |
 | `robot_head` | Body-relative head pitch policy, measured feedback and native actuator composition. | [Head README](src/robot_head/README.md) |
 | `robot_drive` | Continuous track commands, motor profiles, measured simulation state and motion tests. | [Drive README](src/robot_drive/README.md) |
+| `robot_camera` | Calibrated simulated head camera, optical frame and rendered marker tests. | [Camera README](src/robot_camera/README.md) |
 
 `robot_head` depends on `robot_description` for the authoritative model and its
 baseline simulation launch. The description integrates
@@ -129,8 +133,9 @@ Commands, motor data and limitations are documented in the
 
 Run `./scripts/check.sh` for conversion, build, installation, model, and
 controller checks. Run `./scripts/check.sh --full` to include the Gazebo tests
-for the baseline model, head control, track drive and its motor bench. The track
-drive fast suite covers command policy, the ROS adapter, and model generation.
+for the baseline model, head control, track drive and its motor bench, and the
+rendered head-camera scenarios. The track drive fast suite covers command
+policy, the ROS adapter, and model generation.
 Both commands work when called by absolute path from another directory, return
 nonzero on failure, and use no physical hardware. Colcon's summary includes
 CTest wrapper results and individual test cases. See the

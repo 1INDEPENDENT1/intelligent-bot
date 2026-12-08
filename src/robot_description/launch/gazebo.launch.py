@@ -1,5 +1,6 @@
 """Spawn the existing URDF in a self-contained Gazebo Harmonic world."""
 from pathlib import Path
+from shlex import quote
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -9,6 +10,12 @@ from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 
 
+class WorldShellArgument(LaunchConfiguration):
+    def perform(self, context):
+        # ros_gz_sim passes gz_args to a shell. Keep the world path one argument.
+        return quote(str(Path(super().perform(context)).absolute()))
+
+
 def generate_launch_description():
     share = Path(get_package_share_directory("robot_description"))
     urdf = share / "urdf" / "robot.urdf"
@@ -16,6 +23,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("model_file", default_value=str(urdf),
                               description="URDF used by spawn and state publisher"),
+        DeclareLaunchArgument("world_file", default_value=str(share / "worlds/minimal.sdf")),
+        DeclareLaunchArgument("headless_rendering", default_value="false", choices=["true", "false"]),
         DeclareLaunchArgument("gui", default_value="true",
                               choices=["true", "false"],
                               description="Start the Gazebo GUI"),
@@ -25,7 +34,8 @@ def generate_launch_description():
                 "gz_args": [PythonExpression([
                     "'-r ' if '", LaunchConfiguration("gui"),
                     "' == 'true' else '-r -s '"]),
-                    str(share / "worlds/minimal.sdf")],
+                    PythonExpression(["'--headless-rendering ' if '", LaunchConfiguration("headless_rendering"),
+                                      "' == 'true' else ''"]), WorldShellArgument("world_file")],
                 "on_exit_shutdown": "true",
             }.items(),
         ),

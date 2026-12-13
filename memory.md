@@ -513,3 +513,7 @@ before relying on them.
 - Closed all 33 tasks for the [combined motion and camera test](specs/004-motion-camera-test/verification.md). The final fast and full gates exited zero with 199 and 256 reported results (188 and 239 individual cases), zero errors, failures or skips. All 43 new fast cases and four rendered tests passed. The independent reviewer cleared the fixes and final evidence.
 - Evidence: log/motion_camera_validation/qualification/ and test_combined-c0880105903d4397a0c56214b9f556d3. The final run captured 349 consecutive frames, verified A/B/C/D/A, pitch rows 240/396/84/240, 158 accepted drive commands, 0.26684 m forward travel, height growth 44 to 60 px and 0.72709 m minimum clearance.
 - Simulation only, sequential maneuvers. The fixture uses an intermediate public pitch command before the exact target to avoid measured chassis creep. The local generator prefix emitted a setup warning. Changes remain local on 004-motion-camera-test.
+
+### 2026-12-13 — Publication of 004-motion-camera-test
+- Pushed design 297a735 and implementation 3748bef to origin/004-motion-camera-test at the user's request. The branch now tracks that upstream. Git ls-remote confirmed the implementation commit.
+- The pre-commit ./scripts/check.sh passed 199 reported results with zero errors, failures or skips (log/motion_camera_validation/precommit-fast.log). The full simulation results are recorded in [verification.md](specs/004-motion-camera-test/verification.md).

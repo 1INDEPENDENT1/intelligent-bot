@@ -481,3 +481,35 @@ before relying on them.
 ### 2026-12-08 — Commit: head camera on its task branch
 - The user requested a separate branch named for the task. Created 003-head-camera from the verified Moving Tracks base c20c7a8 for the camera implementation, specification, tests and documentation. Preserved the pre-existing local AGENTS.md edit separately.
 - The pre-commit fast and full gates returned zero with 155 and 207 reported results and zero errors, failures or skips. Evidence is under log/head_camera_validation/precommit-2026-12-08/. The commit is local.
+
+### 2026-12-09 — Specification: combined motion and camera test
+- Created and selected [004-motion-camera-test](specs/004-motion-camera-test/spec.md). One simulated robot looks up and down, turns both ways, identifies four fixed landmarks over a measured full turn and approaches the starting landmark. Cardinal angles are observed crossings using the existing continuous drive commands.
+- Verified active feature resolution, six scenarios, six requirements, three outcomes, four local links and 16 completed checklist items. No specification hooks configured.
+- Planning is next. The combined Gazebo test has not been implemented or run.
+
+### 2026-12-13 — Planning and task generation for combined motion and camera verification
+- Spec Kit initially reported a missing plan on 004-motion-camera-test. Created the [plan](specs/004-motion-camera-test/plan.md), research, data model, observation contract and quickstart, then generated [33 unchecked tasks](specs/004-motion-camera-test/tasks.md). The design composes the existing model generators in a test fixture and pairs native image sequences with public images and measured poses to prove consecutive views at turns.
+- Spec Kit found all artifacts. Validated six phases, 33 sequential IDs with paths and labels, 11 parallel opportunities, all 15 AC/FR/SC identifiers and 29 local links. No hooks configured.
+- Implementation, project gates, Gazebo runs and independent review remain pending. Verify moving capture timing, native sequence behavior, rendered colors and coast bounds before qualifying the integrated run.
+
+### 2026-12-13 — Analysis of combined motion and camera verification
+- Reviewed [004 artifacts](specs/004-motion-camera-test/tasks.md). All nine FR/SC items have tasks among 33 unchecked steps. High findings cover missing camera liveness between checkpoints, transient drive expiry hidden by best-effort delivery, and the 60 s ament suite default competing with per-checkpoint deadlines. Also reconcile the clearance axis and verify stopped pitch views.
+- Evidence: spec AC-06, contracts/observations.md lines 9–17, data-model.md lines 5–23, tasks T014/T017/T021/T027/T029, installed ament_add_test.cmake lines 75–76 and src/robot_camera/CMakeLists.txt line 21. Prerequisites passed. No feature artifacts changed or runtime tests performed. Remediation awaits user direction.
+
+### 2026-12-13 — Approved corrections and repeat analysis for 004
+- Resolved the five findings from the preceding analysis in the [specification](specs/004-motion-camera-test/spec.md), plan, research, data model, contract, quickstart and tasks. Added native capture period and sequence checks, acceptance counter and deadline tracking through STOP, per-checkpoint budgets with the existing rendered CTest timeout policy, world-X clearance through coast and measured rest at each pitch capture.
+- Verified the drive acceptance-before-expiry order in src/robot_drive/src/drive_ros.cpp and the existing test_camera_gazebo TIMEOUT 0 via CTest JSON. Spec Kit prerequisites passed. Checked 35 links, 33 unchecked tasks, all 15 AC/FR/SC references and five correction mappings. Repeat review found no remaining blocking artifact issue.
+- Documentation only. Combined runtime behavior, renderer cadence and physical rest remain to be verified during implementation. No project gate or Gazebo run performed.
+
+### 2026-12-13 — Implementation progress for 004
+- Completed the combined fixture and first two focused milestones. The rendered circuit identified A/B/C/D/A with both bracketing captures at all four turns. The first head-up case exposed repeating micron-scale movement every 190 physics steps despite zero drive torque. Approaching via the leading edge of the existing pitch band and then commanding the exact target before the hold produced four resting views at rows 240, 396, 84 and 240 without changing rest limits.
+- Evidence: specs/004-motion-camera-test/verification.md, log/motion_camera_validation/{turn1,pitch1,pitch-preload}.log and 30 passing focused fast cases. The precise solver cause is unconfirmed. Approach, continuous qualification, gates and independent review remain pending.
+
+### 2026-12-13 — Combined runs and reviewer corrections for 004
+- Standalone approach and two fresh combined runs passed. Each combined run recorded 348 continuous native images, A/B/C/D/A, four settled pitch views and 44 to 61 px growth on about 0.267 m of travel. The reviewer found a missing direction/STOP check on renewals. Added checks against the publication queue plus failure diagnostics and deferred the pass verdict until teardown. Reviewer cleared the code changes. Replayed both histories with all 159 acceptances per run passing.
+- Evidence: specs/004-motion-camera-test/verification.md, log/motion_camera_validation/qualification/{fast.log,fast-xunit/,cleanup-probe.log}. The fast gate passed 199 reported results including all 43 focused fast cases. An injected cleanup failure propagated and left no passing verdict. Full gate and final evidence review are in progress.
+
+### 2026-12-13 — Completion of 004 in simulation
+- Closed all 33 tasks for the [combined motion and camera test](specs/004-motion-camera-test/verification.md). The final fast and full gates exited zero with 199 and 256 reported results (188 and 239 individual cases), zero errors, failures or skips. All 43 new fast cases and four rendered tests passed. The independent reviewer cleared the fixes and final evidence.
+- Evidence: log/motion_camera_validation/qualification/ and test_combined-c0880105903d4397a0c56214b9f556d3. The final run captured 349 consecutive frames, verified A/B/C/D/A, pitch rows 240/396/84/240, 158 accepted drive commands, 0.26684 m forward travel, height growth 44 to 60 px and 0.72709 m minimum clearance.
+- Simulation only, sequential maneuvers. The fixture uses an intermediate public pitch command before the exact target to avoid measured chassis creep. The local generator prefix emitted a setup warning. Changes remain local on 004-motion-camera-test.

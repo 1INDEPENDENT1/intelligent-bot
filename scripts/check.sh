@@ -92,7 +92,7 @@ for name in sorted(fast | simulation):
 check_package_registration robot_drive \
     "test_drive_core test_drive_ros test_drive_model" "test_drive_gazebo test_drive_launch"
 check_package_registration robot_camera \
-    "test_camera_model test_camera_geometry test_camera_interfaces" "test_camera_gazebo"
+    "test_camera_model test_camera_geometry test_camera_interfaces test_motion_camera" "test_camera_gazebo test_motion_camera_gazebo"
 
 printf '\n==> Clear previous generated test results\n'
 colcon test-result --test-result-base "$repo_root/build" --delete-yes

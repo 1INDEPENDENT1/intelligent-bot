@@ -11,6 +11,10 @@ def project_marker(head_xyz, head_quat_xyzw, K, outside=False):
     corners = np.array([[1.093, y + dy, .075 + dz]
                         for dy, dz in [(-.04, -.04), (.04, -.04),
                                        (.04, .04), (-.04, .04)]])
+    return project_corners(corners, head_xyz, head_quat_xyzw, K)
+
+
+def rotation_matrix(head_quat_xyzw):
     quaternion = np.asarray(head_quat_xyzw, dtype=float)
     assert np.isfinite(quaternion).all() and np.linalg.norm(quaternion) > 0
     x, y, z, w = quaternion / np.linalg.norm(quaternion)
@@ -19,6 +23,11 @@ def project_marker(head_xyz, head_quat_xyzw, K, outside=False):
         [2*(x*y + z*w), 1 - 2*(x*x + z*z), 2*(y*z - x*w)],
         [2*(x*z - y*w), 2*(y*z + x*w), 1 - 2*(x*x + y*y)],
     ])
+    return rotation
+
+
+def project_corners(corners, head_xyz, head_quat_xyzw, K):
+    rotation = rotation_matrix(head_quat_xyzw)
     local = (corners - head_xyz) @ rotation - [.046, 0, 0]
     optical = np.column_stack((-local[:, 1], -local[:, 2], local[:, 0]))
     assert np.all(optical[:, 2] > 0), "fixture behind lens"
@@ -53,7 +62,7 @@ def _extrema(mask):
 
 def _assert_connected(mask):
     remaining = set(zip(*np.nonzero(mask)))
-    assert remaining, "missing red marker"
+    assert remaining, "missing marker"
     pending = deque([remaining.pop()])
     while pending:
         r, c = pending.pop()
@@ -61,7 +70,7 @@ def _assert_connected(mask):
             if other in remaining:
                 remaining.remove(other)
                 pending.append(other)
-    assert not remaining, "ambiguous red components"
+    assert not remaining, "ambiguous components"
 
 
 def assess_frame(rgb, head_xyz, head_quat_xyzw, K, outside=False):
@@ -77,6 +86,12 @@ def assess_frame(rgb, head_xyz, head_quat_xyzw, K, outside=False):
         assert not red.any(), "unexpected red marker in negative scene"
         return record
 
+    record.update(measure_mask(red, corners, inner, outer))
+    return record
+
+
+def measure_mask(red, corners, inner, outer):
+    record = {}
     assert np.all(corners >= 0) and np.all(corners <= [640, 480]), "clipped fixture"
     assert inner.any(), "no fully covered marker pixels"
     _assert_connected(red)
@@ -84,7 +99,7 @@ def assess_frame(rgb, head_xyz, head_quat_xyzw, K, outside=False):
     spilled = int((red & ~outer).sum())
     assert missing == 0 and spilled == 0, (
         f"projected marker mismatch: missing {missing} interior cells, "
-        f"{spilled} exterior red cells; projected {corners.tolist()}, observed {_extrema(red)}"
+        f"{spilled} exterior cells; projected {corners.tolist()}, observed {_extrema(red)}"
     )
     min_i, max_i = _extrema(inner)
     min_o, max_o = _extrema(outer)
@@ -92,7 +107,9 @@ def assess_frame(rgb, head_xyz, head_quat_xyzw, K, outside=False):
     upper = (min_i + max_o) / 2
     observed = np.mean(_extrema(red), axis=0)
     assert np.all((lower <= observed) & (observed <= upper)), "marker midpoint outside bounds"
-    record.update(center=observed.tolist(), intervals=np.column_stack((lower, upper)).tolist(),
+    record.update(height=float(_extrema(red)[1][1] - _extrema(red)[0][1] + 1),
+                  height_bounds=[float(max_i[1] - min_i[1] + 1), float(max_o[1] - min_o[1] + 1)],
+                  center=observed.tolist(), intervals=np.column_stack((lower, upper)).tolist(),
                   predicted_center=((corners.min(axis=0) + corners.max(axis=0)) / 2).tolist())
     return record
 

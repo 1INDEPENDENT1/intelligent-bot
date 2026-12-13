@@ -64,17 +64,7 @@ def camera(request):
             world = directory / "scene.sdf"
             write_scene(minimal, world, outside=outside, trace_path=directory/"pose.csv",
                         known_pose=known_pose)
-            domain = stack.enter_context(domain_id())
-            env = dict(os.environ, ROS_DOMAIN_ID=str(domain), GZ_PARTITION="camera-"+run_id,
-                       ROS_LOG_DIR=str(directory/"ros"))
-            context = Context()
-            context.init(domain_id=domain)
-            stack.callback(context.shutdown)
-            node = rclpy.create_node("camera_observer", context=context)
-            stack.callback(node.destroy_node)
-            executor = SingleThreadedExecutor(context=context)
-            executor.add_node(node)
-            stack.callback(executor.shutdown)
+            node, executor, env = observer_context(stack, directory, run_id)
             ros = ["ros2", "launch", "robot_camera", "head_camera.launch.py", "gui:=false",
                    "world_file:="+str(world)]
             proc = stack.enter_context(process_group(ros, env, directory/"launch.log"))
@@ -86,3 +76,51 @@ def camera(request):
                 stack.enter_context(process_group(args, env, directory/"reference-bridge.log"))
             return CameraRun(node, executor, proc, directory, outside, known_pose)
         yield start
+
+
+def observer_context(stack, directory, run_id):
+    domain = stack.enter_context(domain_id())
+    env = dict(os.environ, ROS_DOMAIN_ID=str(domain), GZ_PARTITION="camera-"+run_id,
+               ROS_LOG_DIR=str(directory/"ros"))
+    context = Context()
+    context.init(domain_id=domain)
+    stack.callback(context.shutdown)
+    node = rclpy.create_node("camera_observer", context=context)
+    stack.callback(node.destroy_node)
+    executor = SingleThreadedExecutor(context=context)
+    executor.add_node(node)
+    stack.callback(executor.shutdown)
+    return node, executor, env
+
+
+@pytest.fixture
+def motion(request):
+    from motion_run import MotionRun
+    from motion_scene import build_scene, share
+
+    run_id = uuid4().hex
+    root = Path(__file__).resolve().parents[3] / "log/motion_camera_validation"
+    directory = root / (request.node.name + "-" + run_id)
+    directory.mkdir(parents=True)
+    print(f"motion evidence: {directory}", flush=True)
+    period = build_scene(directory)
+    with ExitStack() as stack:
+        node, executor, env = observer_context(stack, directory, run_id)
+        drive_lib = str(Path(get_package_prefix("robot_drive")) / "lib")
+        env["GZ_SIM_SYSTEM_PLUGIN_PATH"] = os.pathsep.join(
+            [drive_lib, env["GZ_SIM_SYSTEM_PLUGIN_PATH"]])
+        launch = ["ros2", "launch", "robot_head", "head_control.launch.py", "gui:=false",
+                  "headless_rendering:=true", f"model_file:={directory}/combined.urdf",
+                  f"world_file:={directory}/scene.sdf"]
+        proc = stack.enter_context(process_group(launch, env, directory / "launch.log"))
+        bridge = [str(Path(get_package_prefix("ros_gz_bridge")) /
+                      "lib/ros_gz_bridge/parameter_bridge"), "--ros-args",
+                  "-p", f"config_file:={share('robot_camera')}/config/bridge.yaml",
+                  "-p", "use_sim_time:=true"]
+        camera_bridge = stack.enter_context(process_group(bridge, env, directory / "bridge.log"))
+        run = MotionRun(node, executor, proc, directory, camera_bridge, period)
+        stack.callback(run.close)
+        yield run
+    if run.report["status"] == "observations passed":
+        run.report["status"] = "passed"
+        run.write_report()

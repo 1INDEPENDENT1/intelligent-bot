@@ -31,4 +31,16 @@ A target of zero returns the head to neutral. The ordinary launch uses the exist
 
 ## Verification
 
-Run `./scripts/check.sh` from the workspace for the fast tests and `./scripts/check.sh --full` for rendered behavior. The full suite checks fresh calibrated image pairs, marker position with the head level, movement on upward pitch and neutral return, and a fresh image when the marker is outside the view. The camera profile describes simulated optics. Physical camera calibration and simultaneous driving are outside this feature. [Acceptance procedure](../../specs/003-head-camera/quickstart.md)
+Run `./scripts/check.sh` from the workspace for the fast tests and `./scripts/check.sh --full` for rendered behavior. The full suite checks fresh calibrated image pairs, marker position with the head level, movement on upward pitch and neutral return, and a fresh image when the marker is outside the view. The camera profile describes simulated optics. The stationary fixture verifies the simulated optics. [Acceptance procedure](../../specs/003-head-camera/quickstart.md)
+
+## Combined motion test
+
+The full gate also runs an isolated drive-equipped camera fixture. It checks a short right turn and left recovery, four quarter-turn crossings, upward and downward head pitch, and an approach to a fixed landmark. The combined case keeps the robot, observer and camera running across all maneuvers.
+
+After building and sourcing the workspace, run the combined case alone with
+
+```bash
+PYTEST_ADDOPTS='-k test_combined' ctest --test-dir build/robot_camera --no-tests=error --output-on-failure -R '^test_motion_camera_gazebo$'
+```
+
+Each case writes a separate folder in `log/motion_camera_validation/`. Inspect `run.json` for checkpoint results, `pose.csv` and `images.csv` for native timing, `states.jsonl` for drive feedback and the named `.npy` files for captured RGB. The [validation guide](../../specs/004-motion-camera-test/quickstart.md) covers the independent tests and both gates.

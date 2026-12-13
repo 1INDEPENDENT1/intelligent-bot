@@ -4,6 +4,8 @@
 #include <stdexcept>
 #include <string>
 
+#include <gz/msgs/image.pb.h>
+#include <gz/transport/Node.hh>
 #include <gz/plugin/Register.hh>
 #include <gz/sim/Model.hh>
 #include <gz/sim/System.hh>
@@ -25,6 +27,12 @@ public:
     sim::EntityComponentManager &, sim::EventManager &) override
   {
     world_ = entity;
+    if (sdf->HasElement("image_trace")) {
+      images_.open(sdf->Get<std::string>("image_trace"));
+      if (!images_ || !node_.Subscribe("/head/camera/image_raw", &PoseRecorder::Image, this)) {
+        throw std::runtime_error("Cannot record camera sequence");
+      }
+    }
     trace_.open(sdf->Get<std::string>("output"));
     if (!trace_) {
       throw std::runtime_error("Cannot open camera pose trace");
@@ -58,6 +66,19 @@ public:
   }
 
 private:
+  void Image(const gz::msgs::Image & image)
+  {
+    const auto & header = image.header();
+    for (const auto & field : header.data()) {
+      if (field.key() == "seq" && field.value_size() == 1) {
+        images_ << field.value(0) << ',' << header.stamp().sec() * 1000000000LL +
+          header.stamp().nsec() << std::endl;
+        return;
+      }
+    }
+    images_ << "missing sequence" << std::endl;
+  }
+
   void WritePose(const gz::math::Pose3d &pose)
   {
     const auto &p = pose.Pos();
@@ -65,7 +86,8 @@ private:
     trace_ << ',' << p.X() << ',' << p.Y() << ',' << p.Z()
            << ',' << q.X() << ',' << q.Y() << ',' << q.Z() << ',' << q.W();
   }
-  std::ofstream trace_;
+  std::ofstream trace_, images_;
+  gz::transport::Node node_;
   sim::Entity world_{sim::kNullEntity}, body_{sim::kNullEntity}, head_{sim::kNullEntity};
 };
 }  // namespace robot_camera
